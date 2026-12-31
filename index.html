@@ -26,7 +26,7 @@ svg{width:100%}
 <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#9ff3ff"/><stop offset=".4" stop-color="#2f6bff" stop-opacity=".65"/><stop offset=".75" stop-color="#1638b8" stop-opacity=".3"/><stop offset="1" stop-color="#071016" stop-opacity="0"/></radialGradient></defs>
 <circle class="core" cx="160" cy="160" r="156" fill="url(#g)"/><g class="spin" fill="none"><ellipse cx="160" cy="160" rx="134" ry="52" transform="rotate(-35 160 160)" stroke="#8ff0ff" stroke-width="1.5" opacity="0.9"/><ellipse cx="160" cy="160" rx="138" ry="76" transform="rotate(20 160 160)" stroke="#4d8dff" stroke-width="2.5" opacity="0.8"/><ellipse cx="160" cy="160" rx="128" ry="40" transform="rotate(65 160 160)" stroke="#5ee6ff" stroke-width="1" opacity="0.8"/><ellipse cx="160" cy="160" rx="132" ry="64" transform="rotate(-70 160 160)" stroke="#2f6bff" stroke-width="3" opacity="0.7"/><ellipse cx="160" cy="160" rx="126" ry="28" transform="rotate(5 160 160)" stroke="#bff6ff" stroke-width="1" opacity="0.7"/><ellipse cx="160" cy="160" rx="136" ry="98" transform="rotate(45 160 160)" stroke="#4d8dff" stroke-width="1" opacity="0.5"/><ellipse cx="160" cy="160" rx="120" ry="108" transform="rotate(-10 160 160)" stroke="#5ee6ff" stroke-width="0.8" opacity="0.4"/></g>
 <circle cx="160" cy="160" r="144" fill="none" stroke="#5ee6ff" opacity=".7"/></svg></button>
-<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p></main>
+<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 3</p></main>
 <section style="text-align:right"><div class="soft" id="date"></div><div class="big" id="time"></div></section>
 <script>
 const $=id=>document.getElementById(id), zone={timeZone:'Asia/Baku'};
@@ -48,13 +48,14 @@ async function weather(){
     $('sky').textContent=sky(c.weather_code);
   }catch(e){$('sky').textContent='No connection. Will retry.'}
 }
+let voice;
 function say(text){
   $('reply').textContent=text;
-  const u=new SpeechSynthesisUtterance(text);
+  const u=voice=new SpeechSynthesisUtterance(text);
   u.lang='en-GB';
   u.onstart=()=>$('orb').classList.add('talk');
   u.onend=()=>$('orb').classList.remove('talk');
-  speechSynthesis.cancel();speechSynthesis.speak(u);
+  speechSynthesis.resume();speechSynthesis.speak(u);
 }
 function answer(q){
   const t=$('temp').textContent, w=t.startsWith('--')?'I have no weather data yet.':'It is '+t+' in Baku, '+$('sky').textContent+'.';
@@ -71,12 +72,13 @@ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec;
 $('orb').onclick=()=>{
   speechSynthesis.cancel();
+  const unlock=new SpeechSynthesisUtterance(' ');unlock.volume=0;speechSynthesis.speak(unlock);
   if(!Rec){say('I cannot listen in this browser. '+answer('status'));return;}
   if(rec){rec.stop();return;}
   rec=new Rec();rec.lang='en-US';
   let heard=false;
   $('reply').textContent='Listening…';
-  rec.onresult=e=>{heard=true;say(answer(e.results[0][0].transcript.toLowerCase()));};
+  rec.onresult=e=>{heard=true;const reply=answer(e.results[0][0].transcript.toLowerCase());rec.abort();$('reply').textContent=reply;setTimeout(()=>say(reply),600);};
   rec.onerror=e=>{heard=true;$('reply').textContent='I could not listen ('+e.error+'). Check the microphone and Dictation.';};
   rec.onend=()=>{rec=null;if(!heard)$('reply').textContent='I heard nothing. Tap and try again.';};
   rec.start();
