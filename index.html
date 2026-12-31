@@ -26,7 +26,7 @@ svg{width:100%}
 <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#9ff3ff"/><stop offset=".4" stop-color="#2f6bff" stop-opacity=".65"/><stop offset=".75" stop-color="#1638b8" stop-opacity=".3"/><stop offset="1" stop-color="#071016" stop-opacity="0"/></radialGradient></defs>
 <circle class="core" cx="160" cy="160" r="156" fill="url(#g)"/><g class="spin" fill="none"><ellipse cx="160" cy="160" rx="134" ry="52" transform="rotate(-35 160 160)" stroke="#8ff0ff" stroke-width="1.5" opacity="0.9"/><ellipse cx="160" cy="160" rx="138" ry="76" transform="rotate(20 160 160)" stroke="#4d8dff" stroke-width="2.5" opacity="0.8"/><ellipse cx="160" cy="160" rx="128" ry="40" transform="rotate(65 160 160)" stroke="#5ee6ff" stroke-width="1" opacity="0.8"/><ellipse cx="160" cy="160" rx="132" ry="64" transform="rotate(-70 160 160)" stroke="#2f6bff" stroke-width="3" opacity="0.7"/><ellipse cx="160" cy="160" rx="126" ry="28" transform="rotate(5 160 160)" stroke="#bff6ff" stroke-width="1" opacity="0.7"/><ellipse cx="160" cy="160" rx="136" ry="98" transform="rotate(45 160 160)" stroke="#4d8dff" stroke-width="1" opacity="0.5"/><ellipse cx="160" cy="160" rx="120" ry="108" transform="rotate(-10 160 160)" stroke="#5ee6ff" stroke-width="0.8" opacity="0.4"/></g>
 <circle cx="160" cy="160" r="144" fill="none" stroke="#5ee6ff" opacity=".7"/></svg></button>
-<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 5</p></main>
+<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 6</p></main>
 <section style="text-align:right"><div class="soft" id="date"></div><div class="big" id="time"></div></section>
 <script>
 const $=id=>document.getElementById(id), zone={timeZone:'Asia/Baku'};
@@ -85,8 +85,9 @@ $('orb').onclick=()=>{
   let heard=false;
   $('reply').textContent='Listening…';
   rec.onresult=e=>{heard=true;
-    const q=e.results[0][0].transcript.toLowerCase(), app=apps.find(x=>x[0].test(q));
-    const reply=app?'Opening '+app[1]+'.':answer(q);
+    const q=e.results[0][0].transcript.toLowerCase();
+    let app=apps.find(x=>x[0].test(q)), reply=app?'Opening '+app[1]+'.':answer(q);
+    if(!app&&reply.startsWith('Sorry')){app=[null,'Google','https://www.google.com/search?q='+encodeURIComponent(q)];reply='Let me search that for you.';}
     rec.abort();$('reply').textContent=reply;
     if(app){
       const a=document.createElement('a');a.href=app[2];a.textContent=' Tap here if it did not open';a.style.color='#5ee6ff';
