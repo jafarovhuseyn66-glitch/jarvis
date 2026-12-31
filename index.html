@@ -26,17 +26,18 @@ svg{width:100%}
 <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#9ff3ff"/><stop offset=".4" stop-color="#2f6bff" stop-opacity=".65"/><stop offset=".75" stop-color="#1638b8" stop-opacity=".3"/><stop offset="1" stop-color="#071016" stop-opacity="0"/></radialGradient></defs>
 <circle class="core" cx="160" cy="160" r="156" fill="url(#g)"/><g class="spin" fill="none"><ellipse cx="160" cy="160" rx="134" ry="52" transform="rotate(-35 160 160)" stroke="#8ff0ff" stroke-width="1.5" opacity="0.9"/><ellipse cx="160" cy="160" rx="138" ry="76" transform="rotate(20 160 160)" stroke="#4d8dff" stroke-width="2.5" opacity="0.8"/><ellipse cx="160" cy="160" rx="128" ry="40" transform="rotate(65 160 160)" stroke="#5ee6ff" stroke-width="1" opacity="0.8"/><ellipse cx="160" cy="160" rx="132" ry="64" transform="rotate(-70 160 160)" stroke="#2f6bff" stroke-width="3" opacity="0.7"/><ellipse cx="160" cy="160" rx="126" ry="28" transform="rotate(5 160 160)" stroke="#bff6ff" stroke-width="1" opacity="0.7"/><ellipse cx="160" cy="160" rx="136" ry="98" transform="rotate(45 160 160)" stroke="#4d8dff" stroke-width="1" opacity="0.5"/><ellipse cx="160" cy="160" rx="120" ry="108" transform="rotate(-10 160 160)" stroke="#5ee6ff" stroke-width="0.8" opacity="0.4"/></g>
 <circle cx="160" cy="160" r="144" fill="none" stroke="#5ee6ff" opacity=".7"/></svg></button>
-<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 3</p></main>
+<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 5</p></main>
 <section style="text-align:right"><div class="soft" id="date"></div><div class="big" id="time"></div></section>
 <script>
 const $=id=>document.getElementById(id), zone={timeZone:'Asia/Baku'};
-const moments={'01-01':'New Year’s Day','03-08':'International Women’s Day','03-20':'Novruz','05-28':'Independence Day','11-08':'Victory Day','12-31':'New Year’s Eve'};
+const moments={'01-01':'New Year’s Day','01-02':'New Year holiday','03-08':'International Women’s Day','03-20':'Novruz','03-21':'Novruz','03-22':'Novruz','03-23':'Novruz','03-24':'Novruz','05-09':'Victory and Peace Day','05-28':'Independence Day','11-08':'Victory Day','12-31':'New Year’s Eve',
+'2027-02-08':'Ramadan begins','2027-03-09':'Ramazan Bayram','2027-03-10':'Ramazan Bayram','2027-05-16':'Gurban Bayram','2027-05-17':'Gurban Bayram'};
 function tick(){
   const d=new Date();
   $('time').textContent=d.toLocaleTimeString('en-GB',zone);
   $('date').textContent=d.toLocaleDateString('en-GB',{...zone,weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const [day,month]=d.toLocaleDateString('en-GB',{...zone,day:'2-digit',month:'2-digit'}).split('/');
-  $('moment').textContent=moments[month+'-'+day]||'No special event today';
+  $('moment').textContent=moments[d.toLocaleDateString('en-CA',zone)]||moments[month+'-'+day]||'No special event today';
 }
 function sky(c){return c===0?'Clear':c<=3?'Cloudy':c<=48?'Fog':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow showers':'Thunderstorm'}
 async function weather(){
@@ -49,23 +50,28 @@ async function weather(){
   }catch(e){$('sky').textContent='No connection. Will retry.'}
 }
 let voice;
-function say(text){
-  $('reply').textContent=text;
+function say(text,app){
+  if(!app)$('reply').textContent=text;
   const u=voice=new SpeechSynthesisUtterance(text);
   u.lang='en-GB';
   u.onstart=()=>$('orb').classList.add('talk');
   u.onend=()=>$('orb').classList.remove('talk');
+  if(app)setTimeout(()=>{location.href=app[2];},1500);
   speechSynthesis.resume();speechSynthesis.speak(u);
 }
+const apps=[
+  [/музык|спотифай|spotify|music/,'Spotify','spotify://'],
+  [/переписк|сообщени|чат|ватсап|вотсап|вацап|whatsapp|message/,'WhatsApp','whatsapp://']
+];
 function answer(q){
   const t=$('temp').textContent, w=t.startsWith('--')?'I have no weather data yet.':'It is '+t+' in Baku, '+$('sky').textContent+'.';
   const time='It is '+$('time').textContent.slice(0,5)+'.';
-  if(/weather|temperature|cold|warm/.test(q))return w;
-  if(/time/.test(q))return time;
-  if(/date|what day/.test(q))return 'Today is '+$('date').textContent+'.';
-  if(/special|holiday|moment/.test(q))return $('moment').textContent+'.';
-  if(/status|report/.test(q))return time+' '+w+' '+$('moment').textContent+'.';
-  if(/hello|\bhi\b|hey/.test(q))return 'Hello. How can I help?';
+  if(/weather|temperature|cold|warm|погод|температур/.test(q))return w;
+  if(/time|врем|час/.test(q))return time;
+  if(/date|what day|дата|какое число|какой день/.test(q))return 'Today is '+$('date').textContent+'.';
+  if(/special|holiday|moment|праздник/.test(q))return $('moment').textContent+'.';
+  if(/status|report|отч[её]т|статус/.test(q))return time+' '+w+' '+$('moment').textContent+'.';
+  if(/hello|\bhi\b|hey|привет/.test(q))return 'Hello. How can I help?';
   return 'Sorry, I do not know that yet.';
 }
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -75,10 +81,18 @@ $('orb').onclick=()=>{
   const unlock=new SpeechSynthesisUtterance(' ');unlock.volume=0;speechSynthesis.speak(unlock);
   if(!Rec){say('I cannot listen in this browser. '+answer('status'));return;}
   if(rec){rec.stop();return;}
-  rec=new Rec();rec.lang='en-US';
+  rec=new Rec();rec.lang='ru-RU';
   let heard=false;
   $('reply').textContent='Listening…';
-  rec.onresult=e=>{heard=true;const reply=answer(e.results[0][0].transcript.toLowerCase());rec.abort();$('reply').textContent=reply;setTimeout(()=>say(reply),600);};
+  rec.onresult=e=>{heard=true;
+    const q=e.results[0][0].transcript.toLowerCase(), app=apps.find(x=>x[0].test(q));
+    const reply=app?'Opening '+app[1]+'.':answer(q);
+    rec.abort();$('reply').textContent=reply;
+    if(app){
+      const a=document.createElement('a');a.href=app[2];a.textContent=' Tap here if it did not open';a.style.color='#5ee6ff';
+      $('reply').append(a);
+    }
+    setTimeout(()=>say(reply,app),600);};
   rec.onerror=e=>{heard=true;$('reply').textContent='I could not listen ('+e.error+'). Check the microphone and Dictation.';};
   rec.onend=()=>{rec=null;if(!heard)$('reply').textContent='I heard nothing. Tap and try again.';};
   rec.start();
