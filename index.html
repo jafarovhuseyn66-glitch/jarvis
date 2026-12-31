@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>J.A.R.V.I.S.</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;box-sizing:border-box;padding:calc(32px + env(safe-area-inset-top)) 40px 32px;background:#071016;color:#e6f4f8;font-family:-apple-system,sans-serif;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:flex-start}
+h2{margin:0 0 8px;font-size:16px;color:#5ee6ff}
+section{width:260px}
+.big{font-size:48px;font-weight:200;font-variant-numeric:tabular-nums}
+.soft{color:#9bb8c2}
+main{flex:1 1 320px;align-self:center;text-align:center}
+button{background:none;border:0;padding:0;color:inherit;font:inherit;width:100%;max-width:420px;cursor:pointer}
+svg{width:100%}
+.spin,.core{transform-origin:160px 160px}
+.spin{animation:s 24s linear infinite}.core{animation:p 4s ease-in-out infinite}
+.talk .spin{animation-duration:4s}
+@keyframes s{to{transform:rotate(360deg)}}@keyframes p{50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.spin,.core{animation:none}}
+</style></head><body>
+<section><h2>Weather in Baku</h2><div class="big" id="temp">--°</div><div class="soft" id="sky">Loading…</div>
+<h2 style="margin-top:32px">Today’s special moment</h2><div style="font-size:24px" id="moment"></div></section>
+<main><button id="orb" aria-label="Ask J.A.R.V.I.S. for a status report"><svg viewBox="0 0 320 320" aria-hidden="true">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#9ff3ff"/><stop offset=".4" stop-color="#2f6bff" stop-opacity=".65"/><stop offset=".75" stop-color="#1638b8" stop-opacity=".3"/><stop offset="1" stop-color="#071016" stop-opacity="0"/></radialGradient></defs>
+<circle class="core" cx="160" cy="160" r="156" fill="url(#g)"/><g class="spin" fill="none"><ellipse cx="160" cy="160" rx="134" ry="52" transform="rotate(-35 160 160)" stroke="#8ff0ff" stroke-width="1.5" opacity="0.9"/><ellipse cx="160" cy="160" rx="138" ry="76" transform="rotate(20 160 160)" stroke="#4d8dff" stroke-width="2.5" opacity="0.8"/><ellipse cx="160" cy="160" rx="128" ry="40" transform="rotate(65 160 160)" stroke="#5ee6ff" stroke-width="1" opacity="0.8"/><ellipse cx="160" cy="160" rx="132" ry="64" transform="rotate(-70 160 160)" stroke="#2f6bff" stroke-width="3" opacity="0.7"/><ellipse cx="160" cy="160" rx="126" ry="28" transform="rotate(5 160 160)" stroke="#bff6ff" stroke-width="1" opacity="0.7"/><ellipse cx="160" cy="160" rx="136" ry="98" transform="rotate(45 160 160)" stroke="#4d8dff" stroke-width="1" opacity="0.5"/><ellipse cx="160" cy="160" rx="120" ry="108" transform="rotate(-10 160 160)" stroke="#5ee6ff" stroke-width="0.8" opacity="0.4"/></g>
+<circle cx="160" cy="160" r="144" fill="none" stroke="#5ee6ff" opacity=".7"/></svg></button>
+<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft">Tap the orb to hear me</p></main>
+<section style="text-align:right"><div class="soft" id="date"></div><div class="big" id="time"></div></section>
+<script>
+const $=id=>document.getElementById(id), zone={timeZone:'Asia/Baku'};
+const moments={'01-01':'New Year’s Day','03-08':'International Women’s Day','03-20':'Novruz','05-28':'Independence Day','11-08':'Victory Day','12-31':'New Year’s Eve'};
+function tick(){
+  const d=new Date();
+  $('time').textContent=d.toLocaleTimeString('en-GB',zone);
+  $('date').textContent=d.toLocaleDateString('en-GB',{...zone,weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const [day,month]=d.toLocaleDateString('en-GB',{...zone,day:'2-digit',month:'2-digit'}).split('/');
+  $('moment').textContent=moments[month+'-'+day]||'No special event today';
+}
+function sky(c){return c===0?'Clear':c<=3?'Cloudy':c<=48?'Fog':c<=67?'Rain':c<=77?'Snow':c<=82?'Showers':c<=86?'Snow showers':'Thunderstorm'}
+async function weather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=40.41&longitude=49.87&current=temperature_2m,weather_code');
+    if(!r.ok)throw 0;
+    const c=(await r.json()).current;
+    $('temp').textContent=Math.round(c.temperature_2m)+'°C';
+    $('sky').textContent=sky(c.weather_code);
+  }catch(e){$('sky').textContent='No connection. Will retry.'}
+}
+$('orb').onclick=()=>{
+  const t=$('temp').textContent;
+  const u=new SpeechSynthesisUtterance('Hello. It is '+$('time').textContent.slice(0,5)+' in Baku.'+(t.startsWith('--')?'':' The temperature is '+t+', '+$('sky').textContent+'.')+' '+$('moment').textContent+'.');
+  u.lang='en-GB';
+  u.onstart=()=>$('orb').classList.add('talk');
+  u.onend=()=>$('orb').classList.remove('talk');
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+};
+tick();setInterval(tick,1000);weather();setInterval(weather,600000);
+</script></body></html>
