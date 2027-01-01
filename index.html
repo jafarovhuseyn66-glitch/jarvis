@@ -26,7 +26,9 @@ svg{width:100%}
 <defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".12" stop-color="#9ff3ff"/><stop offset=".4" stop-color="#2f6bff" stop-opacity=".65"/><stop offset=".75" stop-color="#1638b8" stop-opacity=".3"/><stop offset="1" stop-color="#071016" stop-opacity="0"/></radialGradient></defs>
 <circle class="core" cx="160" cy="160" r="156" fill="url(#g)"/><g class="spin" fill="none"><ellipse cx="160" cy="160" rx="134" ry="52" transform="rotate(-35 160 160)" stroke="#8ff0ff" stroke-width="1.5" opacity="0.9"/><ellipse cx="160" cy="160" rx="138" ry="76" transform="rotate(20 160 160)" stroke="#4d8dff" stroke-width="2.5" opacity="0.8"/><ellipse cx="160" cy="160" rx="128" ry="40" transform="rotate(65 160 160)" stroke="#5ee6ff" stroke-width="1" opacity="0.8"/><ellipse cx="160" cy="160" rx="132" ry="64" transform="rotate(-70 160 160)" stroke="#2f6bff" stroke-width="3" opacity="0.7"/><ellipse cx="160" cy="160" rx="126" ry="28" transform="rotate(5 160 160)" stroke="#bff6ff" stroke-width="1" opacity="0.7"/><ellipse cx="160" cy="160" rx="136" ry="98" transform="rotate(45 160 160)" stroke="#4d8dff" stroke-width="1" opacity="0.5"/><ellipse cx="160" cy="160" rx="120" ry="108" transform="rotate(-10 160 160)" stroke="#5ee6ff" stroke-width="0.8" opacity="0.4"/></g>
 <circle cx="160" cy="160" r="144" fill="none" stroke="#5ee6ff" opacity=".7"/></svg></button>
-<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 6</p></main>
+<div style="font-size:22px;letter-spacing:8px">J.A.R.V.I.S.</div><p class="soft" id="reply" aria-live="polite">Tap the orb and speak</p><p class="soft" style="font-size:12px">Version 7</p>
+<button id="setup" style="width:auto;font-size:14px;color:#5ee6ff;padding:12px">Gemini key</button>
+<div id="box" hidden><input id="key" type="password" placeholder="Paste your key" autocomplete="off" style="font-size:16px;padding:12px;border-radius:10px;border:1px solid #2a4a5a;background:#0e1a22;color:inherit"> <button id="save" style="width:auto;padding:12px;color:#5ee6ff">Save</button></div></main>
 <section style="text-align:right"><div class="soft" id="date"></div><div class="big" id="time"></div></section>
 <script>
 const $=id=>document.getElementById(id), zone={timeZone:'Asia/Baku'};
@@ -53,7 +55,7 @@ let voice;
 function say(text,app){
   if(!app)$('reply').textContent=text;
   const u=voice=new SpeechSynthesisUtterance(text);
-  u.lang='en-GB';
+  u.lang=/[а-яё]/i.test(text)?'ru-RU':'en-GB';
   u.onstart=()=>$('orb').classList.add('talk');
   u.onend=()=>$('orb').classList.remove('talk');
   if(app)setTimeout(()=>{location.href=app[2];},1500);
@@ -63,6 +65,18 @@ const apps=[
   [/музык|спотифай|spotify|music/,'Spotify','spotify://'],
   [/переписк|сообщени|чат|ватсап|вотсап|вацап|whatsapp|message/,'WhatsApp','whatsapp://']
 ];
+const store={get(){try{return localStorage.getItem('geminiKey')||''}catch(e){return ''}},set(v){try{v?localStorage.setItem('geminiKey',v):localStorage.removeItem('geminiKey');return true}catch(e){return false}}};
+async function gemini(q){
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':store.get()},
+      body:JSON.stringify({systemInstruction:{parts:[{text:'You are J.A.R.V.I.S., a voice assistant. Reply in the language of the question, in at most three short sentences, plain text without markdown.'}]},contents:[{role:'user',parts:[{text:q}]}]})});
+    const j=await r.json();
+    if(!r.ok)return r.status===429?'Лимит запросов закончился. Попробуйте позже.':'Ошибка Gemini '+r.status+': '+(j.error?.message||'');
+    const t=(j.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').replace(/[*#`]/g,'').trim();
+    return t||'Gemini не дал ответа.';
+  }catch(e){return 'Нет связи с Gemini.';}
+}
 function answer(q){
   const t=$('temp').textContent, w=t.startsWith('--')?'I have no weather data yet.':'It is '+t+' in Baku, '+$('sky').textContent+'.';
   const time='It is '+$('time').textContent.slice(0,5)+'.';
@@ -84,11 +98,14 @@ $('orb').onclick=()=>{
   rec=new Rec();rec.lang='ru-RU';
   let heard=false;
   $('reply').textContent='Listening…';
-  rec.onresult=e=>{heard=true;
+  rec.onresult=async e=>{heard=true;
     const q=e.results[0][0].transcript.toLowerCase();
-    let app=apps.find(x=>x[0].test(q)), reply=app?'Opening '+app[1]+'.':answer(q);
+    const short=q.split(/\s+/).length<=5;
+    let app=short&&apps.find(x=>x[0].test(q)), reply=app?'Opening '+app[1]+'.':short?answer(q):'Sorry';
+    rec.abort();
+    if(!app&&reply.startsWith('Sorry')&&store.get()){$('reply').textContent='Думаю…';reply=await gemini(q);}
     if(!app&&reply.startsWith('Sorry')){app=[null,'Google','https://www.google.com/search?q='+encodeURIComponent(q)];reply='Let me search that for you.';}
-    rec.abort();$('reply').textContent=reply;
+    $('reply').textContent=reply;
     if(app){
       const a=document.createElement('a');a.href=app[2];a.textContent=' Tap here if it did not open';a.style.color='#5ee6ff';
       $('reply').append(a);
@@ -97,6 +114,12 @@ $('orb').onclick=()=>{
   rec.onerror=e=>{heard=true;$('reply').textContent='I could not listen ('+e.error+'). Check the microphone and Dictation.';};
   rec.onend=()=>{rec=null;if(!heard)$('reply').textContent='I heard nothing. Tap and try again.';};
   rec.start();
+};
+$('setup').onclick=()=>{$('box').hidden=!$('box').hidden;};
+$('save').onclick=()=>{
+  const v=$('key').value.trim();
+  const ok=store.set(v);$('key').value='';$('box').hidden=true;
+  $('reply').textContent=!ok?'Could not save the key. Turn off private browsing.':v?'Key saved on this device.':'Key removed.';
 };
 tick();setInterval(tick,1000);weather();setInterval(weather,600000);
 </script></body></html>
